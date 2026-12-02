@@ -3,7 +3,7 @@
  * Profiles, contacts and calendar events with pictures – as list, grid or one card to browse.
  * https://github.com/Schimmelreiter/profile-gallery-card · GPL-3.0
  */
-const PGC_VERSION = '0.4.7';
+const PGC_VERSION = '0.4.8';
 const FAV_KEY = 'profile-gallery-card';  // favourites per Home Assistant user (frontend user data)
 const imgBase = (u) => String(u || '').replace(/[?#].*$/, '');
 const ITEM_FORMAT = 1; // version of the normalized item format (see README)
@@ -171,7 +171,7 @@ class ProfileGalleryCard extends HTMLElement {
     this._config = Object.assign({ mode: 'list', preset: s.calendar ? 'calendar' : 'none' }, config);
     this._fields = Object.assign({}, PRESETS[this._config.preset] || {}, this._config.fields || {});
     if (old && JSON.stringify(old.source) !== JSON.stringify(s)) { this._unsub(); this._tplItems = null; this._calItems = null; this._calAt = 0; }
-    if (old && JSON.stringify(old) !== JSON.stringify(config)) { this._q = ''; this._idx = 0; this._img = {}; }
+    if (old && JSON.stringify(old) !== JSON.stringify(config)) { this._q = ''; this._idx = 0; this._img = {}; this._more = false; }
     this._sig = '';
     this._render();
   }
@@ -187,7 +187,8 @@ class ProfileGalleryCard extends HTMLElement {
   }
 
   connectedCallback() { if (this._hass && this._config) { this._sig = ''; this._render(); } }
-  disconnectedCallback() { this._unsub(); this._closeDialog(); }
+  // leaving the page hides the collapsed entries again
+  disconnectedCallback() { this._unsub(); this._closeDialog(); this._more = false; this._sig = ''; }
   _unsub() { if (this._tplUnsub) { try { this._tplUnsub(); } catch (e) { /* gone */ } this._tplUnsub = null; } }
 
   async _subscribeTemplate() {
@@ -295,26 +296,44 @@ class ProfileGalleryCard extends HTMLElement {
   getCardSize() { const m = this._config && this._config.mode; return m === 'browse' ? 8 : Math.min(12, 2 + (this._shown || []).length); }
   getGridOptions() { return { columns: 12, min_columns: 4 }; }
 
+  // collapse: { when, is, more, less }: entries whose field "when" has the value(s) "is" are hidden behind one
+  // "+ n hidden" entry; a click shows them at the end, a second click (or leaving the page) hides them again
+  _collapsed(it) {
+    const cl = this._config.collapse;
+    if (!isObj(cl) || !cl.when) return false;
+    const v = String(getPath(it.raw, cl.when)), want = cl.is;
+    return Array.isArray(want) ? want.map(String).includes(v) : v === String(want);
+  }
+  _moreEntry(n, cls) {
+    const cl = this._config.collapse;
+    const t = this._more ? (cl.less || 'Hide again') : String(cl.more || '+ {n} hidden').replace('{n}', n);
+    return `<div class="${cls} more${this._more ? ' open' : ''}" data-more role="button" tabindex="0">${esc(t)}</div>`;
+  }
+
   _render() {
     if (!this._config || !this._hass) return;
     const all = this._items();
-    const sig = JSON.stringify([this._favs, all.map((i) => [i.id, i.title, i.subtitle, i.images, i.videos, i.badges, i.notice, i.text, i.date, i.lines, i.url, i.html, this._actState(i)]), this._idx, this._img, this._q, this._config]);
+    const sig = JSON.stringify([this._favs, all.map((i) => [i.id, i.title, i.subtitle, i.images, i.videos, i.badges, i.notice, i.text, i.date, i.lines, i.url, i.html, this._actState(i)]), this._idx, this._img, this._q, this._config, !!this._more]);
     if (this._dlg) this._dialogUpdate(all);
     if (sig === this._sig) return;
     this._sig = sig;
     const lang = (this._hass.locale && this._hass.locale.language) || this._hass.language || 'en';
     const c = this._config;
     const q = this._q.trim().toLowerCase();
-    const items = q ? all.filter((i) => [i.title, i.subtitle, i.text, ...i.badges, ...i.lines].join(' ').toLowerCase().includes(q)) : all;
+    const found = q ? all.filter((i) => [i.title, i.subtitle, i.text, ...i.badges, ...i.lines].join(' ').toLowerCase().includes(q)) : all;
+    const hid = found.filter((i) => this._collapsed(i)), vis = hid.length ? found.filter((i) => !this._collapsed(i)) : found;
+    const items = this._more ? vis.concat(hid) : vis;
     this._shown = items;
     if (this._idx >= items.length) this._idx = Math.max(0, items.length - 1);
     const head = c.title ? `<div class="head">${esc(c.title)}<span class="count">${items.length}</span></div>` : '';
     const tools = (c.search ? `<input class="search" type="search" placeholder="${esc(c.search_placeholder || '🔍')}" value="${esc(this._q)}">` : '');
     let body;
-    if (!items.length) body = `<div class="empty">${esc(this._error || c.empty_text || (q ? '–' : 'No entries'))}</div>`;
-    else if (c.mode === 'grid') body = `<div class="grid${c.image_height ? ' fixedh' : ''} fit-${c.image_fit || (c.image_height ? 'contain' : 'cover')}" style="--cols:${Number(c.columns) || 3}">${this._ctrlInGrid() ? '<div class="tile ctile"></div>' : ''}${items.map((it, i) => this._tile(it, i, lang)).join('')}</div>`;
-    else if (c.mode === 'browse') body = this._browse(items, lang);
-    else body = `<div class="list">${items.map((it, i) => this._row(it, i, lang)).join('')}</div>`;
+    const moreG = hid.length ? this._moreEntry(hid.length, 'tile') : '', moreL = hid.length ? this._moreEntry(hid.length, 'row') : '';
+    const nv = vis.length;
+    if (!items.length && !hid.length) body = `<div class="empty">${esc(this._error || c.empty_text || (q ? '–' : 'No entries'))}</div>`;
+    else if (c.mode === 'grid') body = `<div class="grid${c.image_height ? ' fixedh' : ''} fit-${c.image_fit || (c.image_height ? 'contain' : 'cover')}" style="--cols:${Number(c.columns) || 3}">${this._ctrlInGrid() ? '<div class="tile ctile"></div>' : ''}${items.slice(0, nv).map((it, i) => this._tile(it, i, lang)).join('')}${moreG}${items.slice(nv).map((it, j) => this._tile(it, nv + j, lang)).join('')}</div>`;
+    else if (c.mode === 'browse') body = (items.length ? this._browse(items, lang) : '') + moreL;
+    else body = `<div class="list">${items.slice(0, nv).map((it, i) => this._row(it, i, lang)).join('')}${moreL}${items.slice(nv).map((it, j) => this._row(it, nv + j, lang)).join('')}</div>`;
     const keepFocus = this.shadowRoot.activeElement && this.shadowRoot.activeElement.classList.contains('search');
     const pos = keepFocus ? this.shadowRoot.activeElement.selectionStart : 0;
     if (!this._content) {
@@ -450,6 +469,12 @@ class ProfileGalleryCard extends HTMLElement {
     r.querySelectorAll('[data-det]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); this._openDialog(this._shown[+b.dataset.det]); }));
     const stage = r.querySelector('.browse');
     if (stage) swipe(stage, (d) => this._go(d));
+    const more = r.querySelector('[data-more]');
+    if (more) {
+      const flip = () => { this._more = !this._more; if (!this._more && this._idx >= this._shown.length) this._idx = 0; this._render(); };
+      more.addEventListener('click', flip);
+      more.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    }
   }
   _wireActs(r, list) {
     r.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', (e) => {
@@ -653,6 +678,10 @@ a.title:hover { text-decoration: underline; }
 .grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px; padding: 0 16px; }
 @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tile { position: relative; border-radius: 12px; overflow: hidden; background: var(--secondary-background-color); align-self: start; }
+.more { cursor: pointer; color: var(--secondary-text-color); font-weight: 600; display: flex; align-items: center; justify-content: center; text-align: center; }
+.tile.more { min-height: 120px; padding: 16px; border: 2px dashed var(--divider-color); background: none; align-self: stretch; }
+.row.more { padding: 14px 16px; }
+.more:hover, .more:focus-visible { color: var(--primary-color); border-color: var(--primary-color); outline: none; }
 .tile .info { padding: 8px; }
 .big { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; cursor: pointer; }
 .big.ph { display: flex; cursor: default; }

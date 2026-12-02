@@ -218,3 +218,40 @@ console.log('video tests passed');
   assert.strictEqual(nc.shadowRoot.querySelectorAll('.badge').length, 0);
   console.log('notice tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+// 0.4.8: collapse – hidden behind "+ n", shown at the end on click, hidden again on second click and on leaving
+(async () => {
+  const cc = document.createElement('profile-gallery-card');
+  document.body.appendChild(cc);
+  const persons = [{ id: 'a', name: 'A', status: 'done' }, { id: 'b', name: 'B', status: 'never' }, { id: 'c', name: 'C', status: 'done' }, { id: 'd', name: 'D', status: 'never' }];
+  cc.setConfig({ source: { entity: 'sensor.g', attribute: 'persons' }, preset: 'swinger_companion', mode: 'grid', search: true,
+    collapse: { when: 'status', is: 'never', more: '+ {n} ausgeblendete', less: 'Wieder ausblenden' } });
+  cc.hass = { states: { 'sensor.g': { state: '2', attributes: { persons } } }, language: 'de' };
+  await new Promise((r) => setTimeout(r, 0));
+  const R = cc.shadowRoot;
+  const titles = () => [...R.querySelectorAll('.tile:not(.more) .title')].map((x) => x.textContent).join('');
+  assert.strictEqual(titles(), 'AC');
+  assert.strictEqual(R.querySelector('.tile.more').textContent, '+ 2 ausgeblendete');
+  R.querySelector('[data-more]').click();
+  assert.strictEqual(titles(), 'ACBD');
+  assert.strictEqual(R.querySelector('.tile.more').textContent, 'Wieder ausblenden');
+  assert.strictEqual(R.querySelector('.grid').lastElementChild.querySelector('.title').textContent, 'D');
+  R.querySelector('[data-more]').click();
+  assert.strictEqual(titles(), 'AC');
+  R.querySelector('[data-more]').click();
+  cc.remove(); document.body.appendChild(cc);
+  assert.strictEqual(titles(), 'AC');
+  assert.strictEqual(R.querySelector('.tile.more').textContent, '+ 2 ausgeblendete');
+  // search: count follows the matches; nothing collapsed → no extra tile
+  const s2 = R.querySelector('.search'); s2.value = 'a'; s2.dispatchEvent(new window.Event('input'));
+  assert.ok(!R.querySelector('.more'));
+  s2.value = 'd'; s2.dispatchEvent(new window.Event('input'));
+  assert.strictEqual(R.querySelector('.more').textContent, '+ 1 ausgeblendete');
+  assert.ok(!R.querySelector('.empty'));
+  // list mode
+  cc.setConfig({ source: { entity: 'sensor.g', attribute: 'persons' }, preset: 'swinger_companion', mode: 'list', collapse: { when: 'status', is: ['never'] } });
+  assert.strictEqual(R.querySelectorAll('.row:not(.more)').length, 2);
+  assert.strictEqual(R.querySelector('.row.more').textContent, '+ 2 hidden');
+  R.querySelector('[data-more]').click();
+  assert.strictEqual(R.querySelectorAll('.row:not(.more)').length, 4);
+  console.log('collapse tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });
