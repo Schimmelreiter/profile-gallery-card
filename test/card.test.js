@@ -21,7 +21,8 @@ assert.deepStrictEqual(it.images, ['https://x/a.jpg']);
 assert.deepStrictEqual(it.badges, ['Friends']);
 assert.deepStrictEqual(it.lines, ['+491']);
 const sc = M.normalize({ id: 'j:1', name: 'Lisa', thumb: '/t1', pics: ['/p1', '/p2'], profiles: [{ pf: 'joyclub', url: 'https://j/1' }], status: 'done', last_meet: { where: 'Party', club: 'Club X', at: '2026-10-03T22:00' } }, M.PRESETS.swinger_companion, 0);
-assert.deepStrictEqual(sc.images, ['/t1', '/p1', '/p2']);
+assert.deepStrictEqual(sc.images, ['/p1', '/p2']);  // the thumbnail is the first picture again (blurred)
+assert.deepStrictEqual(M.normalize({ id: 'j:2', name: 'Ann', thumb: '/t2', pics: [] }, M.PRESETS.swinger_companion, 0).images, ['/t2']);
 assert.strictEqual(sc.url, 'https://j/1');
 assert.strictEqual(sc.subtitle, 'Party · Club X');
 assert.deepStrictEqual(sc.badges, ['done', 'joyclub']);
@@ -79,7 +80,7 @@ const vr = vc.shadowRoot;
 assert.ok(vr.querySelector('[data-video]').textContent.includes('1'));
 vr.querySelector('[data-video]').click();
 assert.ok(document.querySelector('.pgc-lightbox video').getAttribute('src') === '/v1');
-assert.strictEqual(document.querySelector('.pgc-lightbox .c').textContent, '3/3 · Kim');
+assert.strictEqual(document.querySelector('.pgc-lightbox .c').textContent, '2/2 · Kim');  // picture, video (no thumbnail)
 document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));
 console.log('video tests passed');
 // favourite: stored per user, shown first afterwards
@@ -93,7 +94,7 @@ console.log('video tests passed');
   fc.hass = { states: st, language: 'en', connection: conn };
   await new Promise((r) => setTimeout(r, 0));
   const fr = fc.shadowRoot;
-  fr.querySelector('.dot:nth-child(3)').click();           // third picture
+  fr.querySelector('.dot:nth-child(2)').click();           // second picture
   assert.ok(fr.querySelector('.hero').getAttribute('src').startsWith('/p2'));
   fr.querySelector('[data-fav]').click();
   await new Promise((r) => setTimeout(r, 0));

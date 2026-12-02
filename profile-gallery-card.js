@@ -3,7 +3,7 @@
  * Profiles, contacts and calendar events with pictures – as list, grid or one card to browse.
  * https://github.com/Schimmelreiter/profile-gallery-card · GPL-3.0
  */
-const PGC_VERSION = '0.4.6';
+const PGC_VERSION = '0.4.7';
 const FAV_KEY = 'profile-gallery-card';  // favourites per Home Assistant user (frontend user data)
 const imgBase = (u) => String(u || '').replace(/[?#].*$/, '');
 const ITEM_FORMAT = 1; // version of the normalized item format (see README)
@@ -62,7 +62,7 @@ const PRESETS = {
   // item format v1 as is
   none: { title: 'title', subtitle: 'subtitle', image: 'image', images: 'images', videos: 'videos', url: 'url', text: 'text', badges: 'badges', lines: 'lines', date: 'date' },
   swinger_companion: {
-    title: 'name', image: 'thumb', images: 'pics', videos: 'videos', url: 'profiles.0.url',
+    title: 'name', thumb: 'thumb', images: 'pics', videos: 'videos', url: 'profiles.0.url',
     subtitle: '{last_meet.where} · {last_meet.club}', date: 'last_meet.at', text: 'notes',
     badges: ['status', 'profiles.*.pf'],
   },
@@ -103,7 +103,9 @@ table.sedcard th { width: 38%; color: var(--secondary-text-color); }
 function normalize(raw, fields, idx) {
   const imagesV = field(raw, fields.images);
   let images = (Array.isArray(imagesV) ? imagesV : imagesV ? [imagesV] : []).map((x) => (isObj(x) ? x.url || x.src || '' : String(x || ''))).filter(Boolean);
-  const image = asText(field(raw, fields.image)) || images[0] || '';
+  // thumb: a small preview of the first picture, used only when there are no pictures (else it shows twice,
+  // once blurred)
+  const image = asText(field(raw, fields.image)) || images[0] || (fields.thumb ? asText(field(raw, fields.thumb)) : '') || '';
   if (image && !images.includes(image)) images = [image, ...images];
   const videosV = field(raw, fields.videos);
   const videos = (Array.isArray(videosV) ? videosV : videosV ? [videosV] : []).map((x) => (isObj(x) ? x.url || x.src || '' : String(x || ''))).filter(Boolean);
