@@ -61,7 +61,7 @@ card.setConfig({ source: { entity: 'sensor.contacts', attribute: 'contacts' }, p
 assert.deepStrictEqual([...r.querySelectorAll('.title')].map((x) => x.textContent), ['Sam', 'Kim', 'Alex Example']);
 // entities glob: one entity = one item
 states['sensor.m1_profil'] = { state: 'online', attributes: { name: 'Jenny', bild: '/b.jpg', bilder: ['/b.jpg', '/c.jpg'], haus: 'Haus', status: 'interessant' } };
-card.setConfig({ source: { entities: ['sensor.m*_profil'] }, preset: 'nutten_scan', mode: 'list' });
+card.setConfig({ source: { entities: ['sensor.m*_profil'] }, preset: 'p6_companion', mode: 'list' });
 card.hass = { states, language: 'en' };
 assert.strictEqual(r.querySelector('.title').textContent, 'Jenny');
 assert.ok(r.querySelector('.n').textContent.startsWith('2'));
@@ -121,12 +121,12 @@ console.log('video tests passed');
   const hass2 = { states: st2, language: 'de', callService: async (d, s, data) => { calls.push([d, s, data]); } };
   const nc = document.createElement('profile-gallery-card');
   document.body.appendChild(nc);
-  nc.setConfig({ source: { entity: 'sensor.auswahl', attribute: 'karten' }, join: 'profil', preset: 'nutten_scan_karten', mode: 'grid',
+  nc.setConfig({ source: { entity: 'sensor.auswahl', attribute: 'karten' }, join: 'profil', preset: 'p6_companion_karten', mode: 'grid',
     controls_from: { entity: 'sensor.auswahl', attribute: 'filter_zeilen' },
     actions: [{ field: 'interessant', icon: 'mdi:star', name: 'Interessant' }, { field: 'besucht', icon: 'mdi:check' }],
     date: { field: 'besucht_am', when: 'besucht' },
     details: { head: 'kopf_html', body: 'details_html' },
-    note: { field: 'kommentar', name: 'Kommentar', service: 'nutten_scan.set_comment', data: { uid: '{uid}', kommentar: '{value}' } } });
+    note: { field: 'kommentar', name: 'Kommentar', service: 'p6_companion.set_comment', data: { uid: '{uid}', kommentar: '{value}' } } });
   nc.hass = hass2;
   await new Promise((r) => setTimeout(r, 0));
   const nr = nc.shadowRoot;
@@ -147,7 +147,7 @@ console.log('video tests passed');
   assert.strictEqual(dlg.querySelector('textarea').value, 'alt');
   dlg.querySelector('textarea').value = 'neu';
   dlg.querySelector('.save').click();
-  assert.deepStrictEqual(calls.pop(), ['nutten_scan', 'set_comment', { uid: 'M1', kommentar: 'neu' }]);
+  assert.deepStrictEqual(calls.pop(), ['p6_companion', 'set_comment', { uid: 'M1', kommentar: 'neu' }]);
   document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape' }));
   assert.ok(!document.querySelector('.pgc-dialog'));
   console.log('0.4.0 tests passed');
@@ -193,7 +193,7 @@ console.log('video tests passed');
 (async () => {
   const sc = document.createElement('profile-gallery-card');
   document.body.appendChild(sc);
-  sc.setConfig({ source: { entity: 'sensor.k', attribute: 'l' }, preset: 'nutten_scan_karten', mode: 'grid', styles: '.x9 { color: red; }' });
+  sc.setConfig({ source: { entity: 'sensor.k', attribute: 'l' }, preset: 'p6_companion_karten', mode: 'grid', styles: '.x9 { color: red; }' });
   sc.hass = { states: { 'sensor.k': { state: '1', attributes: { l: [{ uid: 'u', name: 'N', karte_html: '<div class="tabu">T</div>' }] } } }, language: 'de' };
   await new Promise((r) => setTimeout(r, 0));
   const css = sc.shadowRoot.querySelector('style').textContent;
@@ -205,7 +205,7 @@ console.log('video tests passed');
 (async () => {
   const nc = document.createElement('profile-gallery-card');
   document.body.appendChild(nc);
-  nc.setConfig({ source: { entity: 'sensor.k2', attribute: 'l' }, preset: 'nutten_scan_karten', mode: 'grid' });
+  nc.setConfig({ source: { entity: 'sensor.k2', attribute: 'l' }, preset: 'p6_companion_karten', mode: 'grid' });
   nc.hass = { states: { 'sensor.k2': { state: '1', attributes: { l: [
     { uid: 'u', name: 'N', bilder: ['/a'], exakt: false, treffer: '10 von 20 Kriterien', fehlt: 'Haarfarbe', tabu: '' },
     { uid: 'v', name: 'M', bilder: ['/b'], exakt: true, treffer: '20 von 20' }] } } }, language: 'de' };

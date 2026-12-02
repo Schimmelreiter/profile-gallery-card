@@ -3,7 +3,7 @@
  * Profiles, contacts and calendar events with pictures – as list, grid or one card to browse.
  * https://github.com/Schimmelreiter/profile-gallery-card · GPL-3.0
  */
-const PGC_VERSION = '0.4.5';
+const PGC_VERSION = '0.4.6';
 const FAV_KEY = 'profile-gallery-card';  // favourites per Home Assistant user (frontend user data)
 const imgBase = (u) => String(u || '').replace(/[?#].*$/, '');
 const ITEM_FORMAT = 1; // version of the normalized item format (see README)
@@ -66,12 +66,12 @@ const PRESETS = {
     subtitle: '{last_meet.where} · {last_meet.club}', date: 'last_meet.at', text: 'notes',
     badges: ['status', 'profiles.*.pf'],
   },
-  nutten_scan: {
+  p6_companion: {
     title: 'name', image: 'bild', images: 'bilder', url: 'url', subtitle: '{haus} · {seite}',
     date: 'besucht_am', text: 'kommentar', badges: ['status', 'alter'],
   },
-  // entries of sensor.nutten_scan_auswahl (karten) / sensor.nutten_scan_besuchte_models (models), with join: profil
-  nutten_scan_karten: {
+  // entries of sensor.p6_companion_auswahl (karten) / sensor.p6_companion_besuchte_models (models), with join: profil
+  p6_companion_karten: {
     id: 'uid', title: 'name', image: 'bild', images: 'bilder', url: 'url', html: 'karte_html', subtitle: '{haus} · {ort} · {seite}',
     notice: { text: '⚠️ **{treffer}** · fehlt: {fehlt} · Tabu: {tabu}', when: 'exakt', is: false },
   },
@@ -84,7 +84,7 @@ const PRESETS = {
 
 // extra CSS for the HTML that a preset's data brings along (classes of that integration)
 const PRESET_CSS = {
-  nutten_scan_karten: `
+  p6_companion_karten: `
 .where { color: var(--secondary-text-color); }
 .period, .present { margin-top: 4px; }
 table.pairs { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 8px 0 4px; }

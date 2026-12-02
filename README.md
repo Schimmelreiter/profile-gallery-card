@@ -22,7 +22,7 @@ Then add the card from the card picker (*Profile Gallery Card*) and set it up in
 |---|---|
 | `title` | heading (with the number of entries) |
 | `source` | where the entries come from, see below (required) |
-| `preset` | field mapping for known data: `google_contacts`, `calendar`, `swinger_companion`, `nutten_scan`, `none` |
+| `preset` | field mapping for known data: `google_contacts`, `calendar`, `swinger_companion`, `p6_companion`, `none` |
 | `fields` | your own field mapping, overrides the preset (see below) |
 | `mode` | `list` (default), `grid` or `browse` |
 | `search` | search field above the entries |
