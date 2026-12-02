@@ -3,7 +3,7 @@
  * Profiles, contacts and calendar events with pictures – as list, grid or one card to browse.
  * https://github.com/Schimmelreiter/profile-gallery-card · GPL-3.0
  */
-const PGC_VERSION = '0.4.8';
+const PGC_VERSION = '0.4.9';
 const FAV_KEY = 'profile-gallery-card';  // favourites per Home Assistant user (frontend user data)
 const imgBase = (u) => String(u || '').replace(/[?#].*$/, '');
 const ITEM_FORMAT = 1; // version of the normalized item format (see README)
@@ -567,7 +567,8 @@ class ProfileGalleryCard extends HTMLElement {
     if (!it) return;
     const c = this._config, det = isObj(c.details) ? c.details : {};
     const headH = det.head ? asText(field(it.raw, det.head)) : '', bodyH = det.body ? asText(field(it.raw, det.body)) : '';
-    const sig = JSON.stringify([headH, bodyH, it.images, this._actState(it), it.raw[(c.note || {}).field]]);
+    const selSt = (c.selects || []).map((s) => { const st = this._hass.states[it.raw[s.field]]; return st ? [st.state, st.attributes.options] : null; });
+    const sig = JSON.stringify([headH, bodyH, it.images, this._actState(it), it.raw[(c.note || {}).field], selSt]);
     if (sig === d.sig) return;
     d.sig = sig;
     d.box.querySelector('.dt').textContent = it.title;
@@ -577,9 +578,20 @@ class ProfileGalleryCard extends HTMLElement {
     const noteV = c.note ? asText(getPath(it.raw, c.note.field)) : '';
     db.innerHTML = `${headH ? `<div class="dhtml">${headH}</div>` : ''}${imgs ? `<div class="strip">${imgs}</div>` : ''}${bodyH ? `<div class="dhtml">${bodyH}</div>` : ''}` +
       this._actions(it, 0).replace(/<button class="act" data-det="0"[\s\S]*?<\/button>/, '') +
+      // 0.4.9: selects: a select entity named in a field, e.g. "Gleiche Nutte wie"
+      (c.selects || []).map((s, k) => {
+        const st = this._hass.states[it.raw[s.field]];
+        if (!st) return '';
+        const opts = (st.attributes.options || []).map((o) => `<option${o === st.state ? ' selected' : ''}>${esc(o)}</option>`).join('');
+        return `<div class="dsel"><h4>${esc(s.name || st.attributes.friendly_name || '')}</h4><select data-sel="${k}">${opts}</select></div>`;
+      }).join('') +
       (c.note ? `<div class="note"><h4>${esc(c.note.name || 'Notiz')}</h4><textarea rows="4"></textarea><button class="save">Speichern</button><span class="saved"></span></div>` : '');
     db.querySelectorAll('[data-li]').forEach((im) => im.addEventListener('click', () => this._lightbox(it, +im.dataset.li)));
     this._wireActs(db, [it]);
+    db.querySelectorAll('[data-sel]').forEach((el) => el.addEventListener('change', () => {
+      const s = (c.selects || [])[+el.dataset.sel];
+      this._hass.callService('select', 'select_option', { entity_id: it.raw[s.field], option: el.value });
+    }));
     if (c.note) {
       const ta = db.querySelector('textarea');
       d.stored = noteV;
@@ -717,6 +729,9 @@ const DLG_CSS = `
 .strip { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0; }
 .strip img { height: 220px; border-radius: 6px; cursor: zoom-in; }
 .dhtml table { border-collapse: collapse; } .dhtml th, .dhtml td { text-align: left; padding: 2px 10px 2px 0; vertical-align: top; }
+.dsel { margin: 10px 0; }
+.dsel h4 { margin: 0 0 4px; font-weight: 500; }
+.dsel select { width: 100%; box-sizing: border-box; background: var(--card-background-color, #222); color: inherit; border: 1px solid var(--divider-color, #444); border-radius: 6px; padding: 6px; font: inherit; }
 .note textarea { width: 100%; box-sizing: border-box; background: transparent; color: inherit; border: 1px solid var(--divider-color, #444); border-radius: 6px; padding: 6px; font: inherit; }
 .note .save { margin-top: 6px; padding: 4px 14px; border-radius: 14px; border: 1px solid var(--divider-color, #444); background: transparent; color: inherit; cursor: pointer; }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }

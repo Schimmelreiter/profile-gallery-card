@@ -45,6 +45,7 @@ Dann die Karte in der Kartenauswahl hinzufügen (*Profile Gallery Card*) und im 
 | `actions` | Knöpfe an jedem Eintrag, die eine in einem Feld genannte Entität umschalten: `[{ field, icon, icon_on, name }]` |
 | `date` | Datumsfeld an jedem Eintrag für eine in einem Feld genannte `date`-Entität: `{ field, when }` (`when`: nur, solange dieser Schalter an ist) |
 | `details` | ⓘ-Knopf, der ein Fenster mit HTML aus Feldern öffnet: `{ head, body }`, dazu alle Bilder, Aktionen und die Notiz |
+| `selects` | Auswahlfelder im Detailfenster für `select`-Entitäten aus einem Feld: `[{ field, name }]` (z. B. „Gleiche Nutte wie“) |
 | `note` | bearbeitbare Notiz im Detailfenster: `{ field, name, service, data }`; in `data` ist `{value}` der Text und `{pfad}` ein Feld des Eintrags |
 | `styles` | zusätzliches CSS für die Karte und das Detailfenster, z. B. für Klassen in `html` (`.tabu { color: red; }`); Presets mit HTML bringen eigenes mit |
 | `empty_text` | Text, wenn es keine Einträge gibt |
@@ -130,6 +131,7 @@ Then add the card from the card picker (*Profile Gallery Card*) and set it up in
 | `actions` | buttons on each entry that toggle an entity named in a field: `[{ field, icon, icon_on, name }]` |
 | `date` | date input on each entry for a `date` entity named in a field: `{ field, when }` (`when`: only while that switch is on) |
 | `details` | ⓘ button opening a window with HTML from fields: `{ head, body }`, plus all pictures, actions and the note |
+| `selects` | choice fields in the detail window for `select` entities named in a field: `[{ field, name }]` |
 | `note` | editable note in the detail window: `{ field, name, service, data }`; in `data`, `{value}` is the text and `{path}` a field of the entry |
 | `styles` | extra CSS for the card and the detail window, e.g. for classes in `html` (`.tabu { color: red; }`); presets with HTML bring their own |
 | `empty_text` | text when there are no entries |

@@ -255,3 +255,21 @@ console.log('video tests passed');
   assert.strictEqual(R.querySelectorAll('.row:not(.more)').length, 4);
   console.log('collapse tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
+// 0.4.9: select fields in the detail window
+(async () => {
+  const sc = document.createElement('profile-gallery-card');
+  document.body.appendChild(sc);
+  const calls = [];
+  sc.setConfig({ source: { entity: 'sensor.s', attribute: 'l' }, mode: 'list', details: { body: 'b' }, selects: [{ field: 'gleich', name: 'Gleiche Nutte wie' }] });
+  sc.hass = { states: { 'sensor.s': { state: '1', attributes: { l: [{ id: 'x', title: 'A', b: '<p>x</p>', gleich: 'select.g' }] } },
+    'select.g': { state: 'automatisch', attributes: { options: ['automatisch', 'eigenständig', 'M1 · Maja'] } } },
+    language: 'de', callService: (d, s, data) => { calls.push([d, s, data]); return Promise.resolve(); } };
+  await new Promise((r) => setTimeout(r, 0));
+  sc._openDialog(sc._shown[0]);
+  const sel = document.querySelector('.pgc-dlg select[data-sel]') || sc.shadowRoot.querySelector('select[data-sel]') || document.querySelector('select[data-sel]');
+  assert.ok(sel, 'select shown');
+  assert.equal(sel.value, 'automatisch');
+  sel.value = 'M1 · Maja'; sel.dispatchEvent(new window.Event('change'));
+  assert.deepEqual(calls[0], ['select', 'select_option', { entity_id: 'select.g', option: 'M1 · Maja' }]);
+  console.log('select tests passed');
+})().catch((e) => { console.error(e); process.exit(1); });
